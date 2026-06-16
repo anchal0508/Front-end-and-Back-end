@@ -50,6 +50,11 @@
   }
 }
 
+
+.base-container{
+  width: 100%;
+}
+
 #root {
   width: 1126px;
   max-width: 100%;
@@ -116,7 +121,9 @@ code {
 
 
 .page {
+  width: 100%;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   margin: 10px;
@@ -184,12 +191,12 @@ a {
   padding: 1.25rem;
   text-decoration: none;
   display: inline-block;
-  transition: transform 0.3s ease-in-out, color 0.3s ease; 
-  
+  transition: transform 0.3s ease-in-out, color 0.3s ease;
+
   &:hover {
     color: cyan;
     transform: translateY(-2px);
-    text-shadow: 0.5px 0 0 cyan, -0.5px 0 0 cyan; 
+    text-shadow: 0.5px 0 0 cyan, -0.5px 0 0 cyan;
   }
 }
 
@@ -203,10 +210,14 @@ a {
   background: var(--bg);
 }
 
-.nav-left, .nav-right, .user-profile, .auth-links {
+.nav-left,
+.nav-right,
+.user-profile,
+.auth-links {
   display: flex;
   align-items: center;
-  gap: 1rem; /* Items ke beech barabar space dene ke liye */
+  gap: 1rem;
+  /* Items ke beech barabar space dene ke liye */
 }
 
 /* User Info Layout (Username upar, Email chota neeche) */
@@ -254,7 +265,8 @@ a {
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
-  box-shadow: none; /* Purana heavy cyan glow hataya */
+  box-shadow: none;
+  /* Purana heavy cyan glow hataya */
   transition: all 0.2s ease-in-out;
 }
 
@@ -272,10 +284,46 @@ a {
 
 
 /* Dashboard container ka text structure clean karne ke liye */
-.page h1, 
-.dashboard-heading { /* ya jo bhi class aapne use ki ho */
-    font-size: 56px;      /* size aapki pasand ka */
-    line-height: 120%;    /* 👈 Ise 120% ya 1.2 set karein, abhi yeh shayad kam hai */
-    letter-spacing: -1px;
-    margin: 0;
+.page h1,
+.dashboard-heading {
+  /* ya jo bhi class aapne use ki ho */
+  font-size: 56px;
+  /* size aapki pasand ka */
+  line-height: 120%;
+  /* 👈 Ise 120% ya 1.2 set karein, abhi yeh shayad kam hai */
+  letter-spacing: -1px;
+  margin: 0;
 }
+
+
+.leaderboard {
+  width: 100%;
+  max-width: 1120px;
+  border: 1px solid rgba(0, 255, 255, 0.5);
+  padding: 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+
+  table {
+    width: 100%;
+    overflow-x: auto;
+    margin: 20px 0;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+
+    th,
+    td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid cyan;
+    }
+  }
+}
+
+
+
+
