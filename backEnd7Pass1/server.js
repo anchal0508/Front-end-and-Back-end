@@ -19,15 +19,17 @@ require('./modules/index');
 const userRouter = require('./routers/userRouter');
 const forgotPassWordRouter = require('./routers/forgotPassWordRouter');
 const purchaseRoutes = require('./routers/purchaseRoutes');
+const expenseRouter = require('./routers/expenseRouter');
 
 app.use('/api/users', userRouter);
 app.use('/api/password', forgotPassWordRouter);
-app.use('/purchase', purchaseRoutes);
+app.use('/api/purchase', purchaseRoutes);
+app.use('/api/expense', expenseRouter);
 
 
 
 
-db.sync().then(() => {
+db.sync({force: false}).then(() => {
     const PORT = process.env.PORT || 3000;
     app.listen(PORT, '0.0.0.0', () => console.log("Online..."));
 }).catch((err) => {

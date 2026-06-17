@@ -56,7 +56,10 @@ function App() {
         {/* Left Side: Navigation Links */}
         <div className="nav-left">
           <Link to='/' className="nav-link">Home</Link>
-          {user && <Link to='/dashboard' className="nav-link">Dashboard</Link>}
+          {user && <>
+          <Link to='/dashboard' className="nav-link">Dashboard</Link>
+          <Link to='/expense' className="nav-link">Expenses</Link>
+          </>}
         </div>
 
         {/* Right Side: User Profile or Login/Signup */}

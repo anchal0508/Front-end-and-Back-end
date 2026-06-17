@@ -10,6 +10,7 @@ import Login from './site/Login.tsx'
 import SignUp from './site/SignUp.tsx'
 import ForgotPasswordPage from './site/ForgotPasswordPage.tsx'
 import PasswordVerification from './site/PasswordVerification.tsx'
+import ExpenseManager from './site/ExpenseManager.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -23,6 +24,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path='/reset-password/:id' element={<PasswordVerification />} />
           <Route element={<ProtectedRoutes />}>
             <Route path='/dashboard' element={<Dashboard />} />
+            <Route path='/expense' element={<ExpenseManager />} />
           </Route>
         </Route>
       </Routes>

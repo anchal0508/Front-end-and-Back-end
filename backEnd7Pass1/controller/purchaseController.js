@@ -12,69 +12,87 @@ const rzp = new Razorpay({
  */
 const purchasepremium = async (req, res) => {
     try {
-        const amount = 2500; // ₹25 (पैसे में)
+        const amount = 55500; 
 
-        // Razorpay API को Promise में रैप किया ताकि async/await का उपयोग हो सके
         const order = await rzp.orders.create({ amount, currency: "INR" });
 
-        // डेटाबेस में ऑर्डर लॉग सुरक्षित करें
-        await req.user.createOrder({ 
-            orderid: order.id, 
-            status: 'PENDING' 
+        await req.user.createOrder({
+            orderid: order.id,
+            status: 'PENDING'
         });
-        
-        return res.status(201).json({ 
+
+        return res.status(201).json({
             success: true,
-            order: order, 
-            key_id: rzp.key_id 
+            order: order,
+            key_id: rzp.key_id
         });
 
     } catch (err) {
         console.error("Purchase Premium Error:", err);
-        return res.status(500).json({ 
-            success: false, 
-            message: 'Internal server error or order creation failed', 
-            error: err.message 
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error or order creation failed',
+            error: err.message
         });
     }
 };
 
-/**
- * पेमेंट सफल होने पर ट्रांजैक्शन स्टेटस अपडेट करने के लिए
- */
+
 const updateTransactionStatus = async (req, res) => {
     try {
         const { payment_id, order_id } = req.body;
 
-        // .then() चैनिंग को हटाकर async/await का उपयोग किया
         const order = await Order.findOne({ where: { orderid: order_id } });
 
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
         }
 
-        // ऑर्डर स्टेटस और पेमेंट आईडी अपडेट करें
-        await order.update({ 
-            paymentid: payment_id, 
-            status: 'SUCCESSFUL' 
+        await order.update({
+            paymentid: payment_id,
+            status: 'SUCCESSFUL'
         });
 
-        return res.status(202).json({ 
-            success: true, 
-            message: "Transaction Successful" 
+        return res.status(200).json({
+            success: true,
+            message: "Transaction Successful"
         });
 
     } catch (err) {
         console.error("Update Transaction Error:", err);
-        return res.status(500).json({ 
-            success: false, 
-            message: 'Something went wrong while updating transaction', 
-            error: err.message 
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while updating transaction',
+            error: err.message
         });
     }
 };
 
+const isPremium = async (req, res) => {
+    try {
+        const premiumUser = await Order.findOne({
+            where: {
+                userId: req.user.id,
+                status: "SUCCESSFUL"
+            }
+        });
+
+        const userIsPremium = premiumUser ? true : false;
+        return res.status(200).json({
+            success: true,
+            isPremium: userIsPremium
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while updating transaction',
+            error: error.message
+        });
+    }
+}
+
 module.exports = {
     purchasepremium,
-    updateTransactionStatus
+    updateTransactionStatus,
+    isPremium
 };

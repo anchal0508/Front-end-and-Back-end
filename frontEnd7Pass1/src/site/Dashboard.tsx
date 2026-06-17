@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import API from "../axiosConfig";
 
 const Dashboard: React.FC = () => {
@@ -6,9 +6,33 @@ const Dashboard: React.FC = () => {
     const [message, setMessage] = useState<string>('');
     const [isPremium, setIsPremium] = useState<boolean | null>(null);
 
-
+    const [expenses, setExpenses] = useState<any[]>([]); // Expenses store karne ke liye array
     const [tableLoading, setTableLoading] = useState<boolean>(false);
     const [tableMessage, setTableMessage] = useState<string>('');
+
+
+    useEffect(() => {
+        const checkPremium = async () => {
+            setLoading(true);
+            setIsPremium(false);
+            try {
+                const response = await API.get('/purchase/ispremium');
+
+                if (response.status === 200) {
+                    const userPremiumStatus = response.data.isPremium;
+                    setIsPremium(userPremiumStatus);
+                }
+            } catch (error: any) {
+                setMessage(error.response?.data?.message || error.message || "Failed to fetch data.");
+                setIsPremium(false);
+            } finally {
+                setLoading(false);
+            }
+        };
+        checkPremium();
+    }, []);
+
+
 
 
     const handlePayment = async () => {
@@ -16,9 +40,7 @@ const Dashboard: React.FC = () => {
         setMessage('');
 
         try {
-            // स्टेप 1: बैकएंड से डेटा मंगवाएं
-            const response = await API.get('../purchase/premiummembership');
-
+            const response = await API.get('/purchase/premiummembership');
             console.log("Full Backend Response:", response);
 
             if (!response || !response.data) {
@@ -28,7 +50,7 @@ const Dashboard: React.FC = () => {
             const { order, key_id } = response.data;
 
             if (!order || !key_id) {
-                throw new Error(`Missing order or key_id from server. Order: ${order}, Key: ${key_id}`);
+                throw new Error(`Missing order or key_id from server.`);
             }
 
             const options = {
@@ -39,21 +61,20 @@ const Dashboard: React.FC = () => {
                 handler: async function (razorpayResponse: any) {
                     try {
                         setLoading(true);
-                        const updateRes = await API.post('../purchase/updatetransactionstatus', {
+                        const updateRes = await API.post('/purchase/updatetransactionstatus', {
                             order_id: order.id,
                             payment_id: razorpayResponse.razorpay_payment_id,
                         });
 
                         setMessage(updateRes.data.message || "Premium activated successfully!");
+                        setIsPremium(true); // Pay successfully hote hi premium true karein
                     } catch (err: any) {
                         setMessage(err.response?.data?.message || "Failed to update payment status.");
                     } finally {
                         setLoading(false);
                     }
                 },
-                theme: {
-                    color: "#2563eb"
-                },
+                theme: { color: "#2563eb" },
                 modal: {
                     ondismiss: function () {
                         setLoading(false);
@@ -76,99 +97,100 @@ const Dashboard: React.FC = () => {
         }
     };
 
-    // Expense Table handling 
     const handleExpenses = async () => {
         setTableMessage('');
+        if (isPremium === false) {
+            setTableMessage("Access Denied: Please buy premium membership.");
+            return;
+        }
+
         setTableLoading(true);
+
         try {
-            const response = await API.get('/premium/ispremium');
+            const response = await API.get('/expense/getall');
             if (response.status === 200) {
-                setIsPremium(response.data.ispremium);
+                setExpenses(response.data.data || []); 
+                setTableMessage("Transactions loaded successfully!");
             }
         } catch (error: any) {
-            setTableMessage(error.message);
-
+            console.error("Table fetch crash log:", error);
+            setTableMessage(error.response?.data?.message || error.message || "Failed to fetch data.");
         } finally {
             setTableLoading(false);
         }
     }
+
     return (
         <div className="page">
             <div className="card">
                 <header>
                     <h1>Welcome to Dashboard</h1>
                 </header>
+                <div className="premium-section" >
+                    {isPremium ? (
+                        <h3>Congratulations...! you are a Premium User ⭐</h3>
+                    ) : (
+                        <>
+                            <h3>Become a Premium Member ⭐</h3>
+                            <p>Unlock exclusive content and advanced features.</p>
 
-                <div className="premium-section" style={{ marginTop: '20px', textAlign: 'center' }}>
-                    <h3>Become a Premium Member ⭐</h3>
-                    <p style={{ color: '#6b7280', fontSize: '14px', marginBottom: '15px' }}>
-                        Unlock exclusive content and advanced features.
-                    </p>
+                            {message && (
+                                <div className="dashboard-msg" >
+                                    {message}
+                                </div>
+                            )}
 
-                    {message && (
-                        <div className="dashboard-msg" style={{
-                            padding: '10px',
-                            borderRadius: '6px',
-                            fontSize: '14px',
-                            marginBottom: '15px',
-                            fontWeight: '500',
-                            backgroundColor: message.includes('Successful') || message.includes('activated') ? 'white' : 'whitesmoke',
-                            color: message.includes('Successful') || message.includes('activated') ? 'green' : 'red'
-                        }}>
-                            {message}
-                        </div>
+                            <button
+                                onClick={handlePayment}
+                                disabled={loading}
+                                className="premium-btn"
+                            >
+                                {loading ? "Processing..." : "Buy Premium (₹555)"}
+                            </button>
+                        </>
                     )}
-
-                    <button
-                        onClick={handlePayment}
-                        disabled={loading}
-                        className="premium-btn"
-                        style={{
-                            width: '100%',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '12px',
-                            borderRadius: '8px',
-                            fontSize: '16px',
-                            fontWeight: 'bold',
-                            backgroundColor: loading ? '#9ca3af' : '#2563eb',
-                            cursor: loading ? 'not-allowed' : 'pointer'
-                        }}
-                    >
-                        {loading ? "Processing..." : "Buy Premium (₹25)"}
-                    </button>
                 </div>
             </div>
-
-
-
-            {/* Expense talble available here */}
-
-
 
             <div className="leaderboard">
-                <button onClick={handleExpenses}>Show all Expenses</button>
-                <div> {tableMessage}</div>
+                <button onClick={handleExpenses} disabled={tableLoading}>
+                    {tableLoading ? "Loading..." : "Show all Expenses"}
+                </button>
+                <div>{tableMessage}</div>
                 <div className="card-table">
                     <table>
-                        <tr>
-                            <td>Date</td>
-                            <td>Description</td>
-                            <td>Category</td>
-                            <td>Income</td>
-                            <td>Expense</td>
-                        </tr>
-
-                        <div>
-
-                        </div>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Income</th>
+                                <th>Expense</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {isPremium === true && expenses.map((item: any) => (
+                                <tr key={item.id}>
+                                    <td>{new Date(item.date).toLocaleDateString('en-GB', {
+                                        day: 'numeric',
+                                        month: 'short',
+                                        year: 'numeric'
+                                    })}</td>
+                                    <td>{item.description}</td>
+                                    <td>{item.category}</td>
+                                    <td>₹{item.income}</td>
+                                    <td>₹{item.amount}</td>
+                                    <td>₹{item.balance}</td>
+                                </tr>
+                            ))}
+                        </tbody>
                     </table>
                     {tableLoading && <p>Loading...</p>}
-                    {(isPremium === null) && <p>--</p>}
-                    {(isPremium === false) && <p>Please buy subscription</p>}
+                    {(isPremium === null) && !tableLoading && <p>--</p>}
+                    {(isPremium === false) && !tableLoading && <p style={{ color: '#b91c1c' }}>Please buy subscription</p>}
                 </div>
             </div>
-
         </div>
     );
 }
