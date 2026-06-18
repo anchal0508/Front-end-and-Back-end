@@ -1,5 +1,5 @@
 const { Sequelize } = require('sequelize');
-const db = require('../config/connection');
+const db = require('../configDB/connection');
 
 
 
@@ -14,16 +14,21 @@ const Expenses = db.define('Expenses', {
     category: Sequelize.STRING,
     income: {
         type: Sequelize.INTEGER,
-        default: 0
+        defaultValue: 0
     },
     amount: {
         type: Sequelize.INTEGER,
-        default: 0
+        defaultValue: 0
     },
     balance: {
         type: Sequelize.INTEGER,
-        default: 0
+        defaultValue: 0
+    },
+    notes: {
+        type: Sequelize.STRING,
+        allowNull: false 
     }
+
 });
 
 module.exports = Expenses;

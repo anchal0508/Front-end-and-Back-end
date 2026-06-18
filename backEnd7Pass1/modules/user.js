@@ -1,5 +1,5 @@
 const { Sequelize } = require("sequelize");
-const db = require('../config/connection');
+const db = require('../configDB/connection');
 
 
 const UserTable = db.define('UserTables', {

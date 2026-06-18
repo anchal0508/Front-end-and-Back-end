@@ -2,7 +2,7 @@ const Expenses = require('../modules/expenses');
 
 const addExpense = async (req, res) => {
     try {
-        const { date, description, category, income, amount } = req.body;
+        const { date, description, category, income, amount, notes } = req.body;
         if (!date || !description || !category) {
             return res.status(401).json({
                 success: false,
@@ -37,7 +37,8 @@ const addExpense = async (req, res) => {
             income: parsedIncome,
             amount: parsedExpense,
             balance: currentBalance,
-            userId: req.user.id             // comming from middleware
+            userId: req.user.id,             // comming from middleware
+            notes
         });
 
         return res.status(201).json({

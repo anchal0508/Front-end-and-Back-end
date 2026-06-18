@@ -248,6 +248,7 @@ const Dashboard: React.FC = () => {
                                 <th>Income</th>
                                 <th>Expense</th>
                                 <th>Balance</th>
+                                <th>Notes</th>
                                 <th>Actions</th> 
                             </tr>
                         </thead>
@@ -264,6 +265,7 @@ const Dashboard: React.FC = () => {
                                     <td>₹{item.income}</td>
                                     <td>₹{item.amount}</td>
                                     <td>₹{item.balance}</td>
+                                    <td>{item.notes}</td>
                                     <td> 
                                         <button
                                             className="delete-btn"

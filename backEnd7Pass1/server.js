@@ -14,7 +14,7 @@ app.use(cors({
 
 
 
-const db = require('./config/connection');
+const db = require('./configDB/connection');
 require('./modules/index');
 const userRouter = require('./routers/userRouter');
 const forgotPassWordRouter = require('./routers/forgotPassWordRouter');

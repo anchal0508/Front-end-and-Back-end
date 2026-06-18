@@ -8,6 +8,7 @@ interface ExpenseFormData {
     category: string;
     income: number | "";
     amount: number | "";
+    notes: string;
 };
 
 const ExpenseManager: React.FC = () => {
@@ -20,6 +21,7 @@ const ExpenseManager: React.FC = () => {
         category: "",
         income: "",
         amount: "",
+        notes: ""
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -49,6 +51,7 @@ const ExpenseManager: React.FC = () => {
                 category: formData.category,
                 income: formData.income || 0,
                 amount: formData.amount || 0,
+                notes: formData.notes
             };
 
             const response = await API.post('/expense/addexpense', newExpense);
@@ -60,6 +63,7 @@ const ExpenseManager: React.FC = () => {
                     category: "",
                     income: "",
                     amount: "",
+                    notes: ""
                 });
             }
         } catch (error: any) {
@@ -149,6 +153,17 @@ const ExpenseManager: React.FC = () => {
                             onChange={handleChange}
                             placeholder="    : Enter Expense Amount"
                             min="0"
+                        />
+                    </div>
+                    <div className="form-group">
+                        <label htmlFor="notes">Notes</label>
+                        <input
+                            type="text"
+                            name="notes"
+                            id="notes"
+                            value={formData.notes}
+                            onChange={handleChange}
+                            placeholder="    : Add your Note Here..."
                         />
                     </div>
                     <button type="submit" >

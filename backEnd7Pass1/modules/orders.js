@@ -1,9 +1,9 @@
-const Sequelize = require('sequelize');
-const sequelize = require('../config/connection');
+const {Sequelize} = require('sequelize');
+const db = require('../configDB/connection');
 
 //id, name , password, phone number, role
 
-const Order = sequelize.define('order', {
+const Order = db.define('order', {
     id: {
         type: Sequelize.INTEGER,
         autoIncrement: true,
