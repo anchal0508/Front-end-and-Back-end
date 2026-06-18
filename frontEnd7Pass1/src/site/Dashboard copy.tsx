@@ -1,35 +1,57 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import API from "../axiosConfig";
-
-// Expense ke data structure ke liye interface definition
-interface Expense {
-    id: string | number;
-    date: string;
-    description: string;
-    category: string;
-    income: number;
-    expense: number;
-}
 
 const Dashboard: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [message, setMessage] = useState<string>('');
     const [isPremium, setIsPremium] = useState<boolean | null>(null);
 
-    // --- Pagination and Table States ---
-    const [expenses, setExpenses] = useState<Expense[]>([]);
+    const [expenses, setExpenses] = useState<any[]>([]);
     const [tableLoading, setTableLoading] = useState<boolean>(false);
     const [tableMessage, setTableMessage] = useState<string>('');
+
+    // 👇 1. Pagination States (Nayi States)
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [totalPages, setTotalPages] = useState<number>(1);
-    const itemsPerPage = 5; 
+    const itemsPerPage = 5; // Ek page par kitne items chahiye
+
+
+    useEffect(() => {
+        const checkPremium = async () => {
+            setLoading(true);
+            setIsPremium(false);
+            try {
+                const response = await API.get('/purchase/ispremium');
+
+                if (response.status === 200) {
+                    const userPremiumStatus = response.data.isPremium;
+                    setIsPremium(userPremiumStatus);
+                }
+            } catch (error: any) {
+                setMessage(error.response?.data?.message || error.message || "Failed to fetch data.");
+                setIsPremium(false);
+            } finally {
+                setLoading(false);
+            }
+        };
+        checkPremium();
+    }, []);
+
+    // 👇 2. Page Change Handle karne ke liye useEffect
+    // Jab bhi currentPage badlega, automatic naya data fetch hoga (agar user premium hai to)
+    useEffect(() => {
+        if (isPremium === true) {
+            fetchExpenses(currentPage);
+        }
+    }, [currentPage, isPremium]);
+
 
     const handlePayment = async () => {
         setLoading(true);
         setMessage('');
 
         try {
-            const response = await API.get('../purchase/premiummembership');
+            const response = await API.get('/purchase/premiummembership');
             console.log("Full Backend Response:", response);
 
             if (!response || !response.data) {
@@ -39,7 +61,7 @@ const Dashboard: React.FC = () => {
             const { order, key_id } = response.data;
 
             if (!order || !key_id) {
-                throw new Error(`Missing order or key_id from server. Order: ${order}, Key: ${key_id}`);
+                throw new Error(`Missing order or key_id from server.`);
             }
 
             const options = {
@@ -50,12 +72,13 @@ const Dashboard: React.FC = () => {
                 handler: async function (razorpayResponse: any) {
                     try {
                         setLoading(true);
-                        const updateRes = await API.post('../purchase/updatetransactionstatus', {
+                        const updateRes = await API.post('/purchase/updatetransactionstatus', {
                             order_id: order.id,
                             payment_id: razorpayResponse.razorpay_payment_id,
                         });
 
                         setMessage(updateRes.data.message || "Premium activated successfully!");
+                        setIsPremium(true);
                     } catch (err: any) {
                         setMessage(err.response?.data?.message || "Failed to update payment status.");
                     } finally {
@@ -85,41 +108,39 @@ const Dashboard: React.FC = () => {
         }
     };
 
-    // --- Expense Table and Pagination Handling ---
-    const handleExpenses = async (page: number = 1) => {
+    // 👇 3. Modified Fetch Function (Ab yeh page parameter leta hai)
+    const fetchExpenses = async (pageNumber: number) => {
         setTableMessage('');
-        setTableLoading(true);
-        try {
-            // 1. Premium Check API
-            const premiumRes = await API.get('/premium/ispremium');
-            
-            if (premiumRes.status === 200) {
-                const userIsPremium = premiumRes.data.ispremium;
-                setIsPremium(userIsPremium);
+        if (isPremium === false) {
+            setTableMessage("Access Denied: Please buy premium membership.");
+            return;
+        }
 
-                if (userIsPremium) {
-                    // 2. Agar user premium hai to expenses load karein query params ke sath
-                    // Apne backend route ke mutabik url badlein (jaise: /premium/expenses)
-                    const response = await API.get(`/premium/expenses?page=${page}&limit=${itemsPerPage}`);
-                    
-                    // Backend se array data aur total count dono aana chahiye
-                    setExpenses(response.data.expenses || []);
-                    setTotalPages(Math.ceil((response.data.totalCount || 0) / itemsPerPage));
-                }
+        setTableLoading(true);
+
+        try {
+            // URL me page aur limit bhej rahe hain query params ke roop me
+            const response = await API.get(`/expense/getall?page=${pageNumber}&limit=${itemsPerPage}`);
+            if (response.status === 200) {
+                setExpenses(response.data.data || []);
+
+                // Backend se mili pagination details ko state me save karna
+                setTotalPages(response.data.pagination.totalPages || 1);
+                setTableMessage("Transactions loaded successfully!");
             }
         } catch (error: any) {
-            setTableMessage(error.response?.data?.message || error.message);
+            console.error("Table fetch crash log:", error);
+            setTableMessage(error.response?.data?.message || error.message || "Failed to fetch data.");
         } finally {
             setTableLoading(false);
         }
-    };
+    }
 
-    // Jab bhi page change hoga, ye effect firse backend se data mangwayega
-    useEffect(() => {
-        if (isPremium === true) {
-            handleExpenses(currentPage);
-        }
-    }, [currentPage]);
+    // Button click handler jo pehla page load karega
+    const handleExpensesClick = () => {
+        setCurrentPage(1); // Page status 1 reset karega
+        fetchExpenses(1);
+    };
 
     return (
         <div className="page">
@@ -127,26 +148,40 @@ const Dashboard: React.FC = () => {
                 <header>
                     <h1>Welcome to Dashboard</h1>
                 </header>
+                <div className="premium-section" >
+                    {isPremium ? (
+                        <h3>Congratulations...! you are a Premium User ⭐</h3>
+                    ) : (
+                        <>
+                            <h3>Become a Premium Member ⭐</h3>
+                            <p>Unlock exclusive content and advanced features.</p>
 
-                <div className="premium-section">
-                    <h3>Become a Premium Member ⭐</h3>
-                    <p>Unlock exclusive content and advanced features.</p>
+                            {message && (
+                                <div className="dashboard-msg" >
+                                    {message}
+                                </div>
+                            )}
 
-                    {message && <div className="dashboard-msg">{message}</div>}
-
-                    <button onClick={handlePayment} disabled={loading} className="premium-btn">
-                        {loading ? "Processing..." : "Buy Premium (₹25)"}
-                    </button>
+                            <button
+                                onClick={handlePayment}
+                                disabled={loading}
+                                className="premium-btn"
+                            >
+                                {loading ? "Processing..." : "Buy Premium (₹555)"}
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
 
-            {/* Expense Table Section */}
-            <div className="leaderboard">
-                <button onClick={() => { setCurrentPage(1); handleExpenses(1); }}>
-                    Show all Expenses
-                </button>
+                        <div className="leaderboard">
+                {/* Agar data loaded nahi hai to button dikhao */}
+                {expenses.length === 0 && (
+                    <button onClick={handleExpensesClick} disabled={tableLoading}>
+                        {tableLoading ? "Loading..." : "Show my Expenses"}
+                    </button>
+                )}
                 <div>{tableMessage}</div>
-                
                 <div className="card-table">
                     <table>
                         <thead>
@@ -156,41 +191,50 @@ const Dashboard: React.FC = () => {
                                 <th>Category</th>
                                 <th>Income</th>
                                 <th>Expense</th>
+                                <th>Balance</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {/* Array Loop karke data table rows me display kiya */}
-                            {isPremium && expenses.map((item) => (
+                            {isPremium === true && expenses.map((item: any) => (
                                 <tr key={item.id}>
-                                    <td>{item.date}</td>
+                                    <td>{new Date(item.date).toLocaleDateString('en-GB', {
+                                        day: 'numeric',
+                                        month: 'short',
+                                        year: 'numeric'
+                                    })}</td>
                                     <td>{item.description}</td>
                                     <td>{item.category}</td>
-                                    <td>{item.income}</td>
-                                    <td>{item.expense}</td>
+                                    <td>₹{item.income}</td>
+                                    <td>₹{item.amount}</td>
+                                    <td>₹{item.balance}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
-
+                    
                     {tableLoading && <p>Loading...</p>}
-                    {isPremium === null && <p>--</p>}
-                    {isPremium === false && <p>Please buy subscription</p>}
+                    {(isPremium === null) && !tableLoading && <p>--</p>}
+                    {(isPremium === false) && !tableLoading && <p style={{ color: '#b91c1c' }}>Please buy subscription</p>}
 
-                    {/* Pagination UX Controls */}
-                    {isPremium && expenses.length > 0 && (
-                        <div className="pagination-controls" style={{ marginTop: "15px", display: "flex", gap: "10px", alignItems: "center" }}>
-                            <button 
-                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    {/* 👇 4. Pagination UI Controls (Sahi kiya hua Section) */}
+                    {isPremium === true && expenses.length > 0 && (
+                        <div className="pagination-controls" style={{ marginTop: '15px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
+                            <button
                                 disabled={currentPage === 1 || tableLoading}
+                                onClick={() => setCurrentPage(prev => prev - 1)}
+                                style={{ padding: '5px 10px', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
                             >
                                 Previous
                             </button>
-                            
-                            <span>Page {currentPage} of {totalPages}</span>
-                            
-                            <button 
-                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+
+                            <span>
+                                Page <strong>{currentPage}</strong> of {totalPages}
+                            </span>
+
+                            <button
                                 disabled={currentPage === totalPages || tableLoading}
+                                onClick={() => setCurrentPage(prev => prev + 1)}
+                                style={{ padding: '5px 10px', cursor: currentPage === totalPages ? 'not-allowed' : 'pointer' }}
                             >
                                 Next
                             </button>
@@ -198,8 +242,8 @@ const Dashboard: React.FC = () => {
                     )}
                 </div>
             </div>
-        </div>
+        </div> // main page div close
     );
-};
+}
 
 export default Dashboard;

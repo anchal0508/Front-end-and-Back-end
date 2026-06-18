@@ -6,15 +6,19 @@ const Dashboard: React.FC = () => {
     const [message, setMessage] = useState<string>('');
     const [isPremium, setIsPremium] = useState<boolean | null>(null);
 
-    const [expenses, setExpenses] = useState<any[]>([]); // Expenses store karne ke liye array
+    const [expenses, setExpenses] = useState<any[]>([]);
     const [tableLoading, setTableLoading] = useState<boolean>(false);
     const [tableMessage, setTableMessage] = useState<string>('');
+
+    // Pagination States 
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [totalPages, setTotalPages] = useState<number>(1);
+    const itemsPerPage = 5;
 
 
     useEffect(() => {
         const checkPremium = async () => {
             setLoading(true);
-            setIsPremium(false);
             try {
                 const response = await API.get('/purchase/ispremium');
 
@@ -32,7 +36,11 @@ const Dashboard: React.FC = () => {
         checkPremium();
     }, []);
 
-
+    useEffect(() => {
+        if (isPremium === true) {
+            fetchExpenses(currentPage);
+        }
+    }, [currentPage, isPremium]);
 
 
     const handlePayment = async () => {
@@ -67,7 +75,7 @@ const Dashboard: React.FC = () => {
                         });
 
                         setMessage(updateRes.data.message || "Premium activated successfully!");
-                        setIsPremium(true); // Pay successfully hote hi premium true karein
+                        setIsPremium(true);
                     } catch (err: any) {
                         setMessage(err.response?.data?.message || "Failed to update payment status.");
                     } finally {
@@ -97,8 +105,10 @@ const Dashboard: React.FC = () => {
         }
     };
 
-    const handleExpenses = async () => {
+    const fetchExpenses = async (pageNumber: number) => {
+
         setTableMessage('');
+
         if (isPremium === false) {
             setTableMessage("Access Denied: Please buy premium membership.");
             return;
@@ -107,9 +117,11 @@ const Dashboard: React.FC = () => {
         setTableLoading(true);
 
         try {
-            const response = await API.get('/expense/getall');
+            const response = await API.get(`/expense/getall?page=${pageNumber}&limit=${itemsPerPage}`);
             if (response.status === 200) {
-                setExpenses(response.data.data || []); 
+                setExpenses(response.data.data || []);
+
+                setTotalPages(response.data.pagination.totalPages || 1);
                 setTableMessage("Transactions loaded successfully!");
             }
         } catch (error: any) {
@@ -119,6 +131,20 @@ const Dashboard: React.FC = () => {
             setTableLoading(false);
         }
     }
+
+    // when ever we click on Show All Expenses button: will show expenses from start...
+    const handleExpensesClick = () => {
+        if (isPremium !== true) {
+            setTableMessage("Please buy premium subscription to view expenses.");
+            return;
+        }
+
+        if (currentPage === 1) {
+            fetchExpenses(1);
+        } else {
+            setCurrentPage(1);
+        }
+    };
 
     return (
         <div className="page">
@@ -153,9 +179,14 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div className="leaderboard">
-                <button onClick={handleExpenses} disabled={tableLoading}>
-                    {tableLoading ? "Loading..." : "Show all Expenses"}
-                </button>
+
+                {/* Show button if data is not loaded */}
+
+                {expenses.length === 0 && (
+                    <button onClick={handleExpensesClick} disabled={tableLoading}>
+                        {tableLoading ? "Loading..." : "Show my Expenses"}
+                    </button>
+                )}
                 <div>{tableMessage}</div>
                 <div className="card-table">
                     <table>
@@ -186,9 +217,35 @@ const Dashboard: React.FC = () => {
                             ))}
                         </tbody>
                     </table>
+
                     {tableLoading && <p>Loading...</p>}
                     {(isPremium === null) && !tableLoading && <p>--</p>}
                     {(isPremium === false) && !tableLoading && <p style={{ color: '#b91c1c' }}>Please buy subscription</p>}
+
+                    {/*  4. Pagination UI Controls */}
+                    {isPremium === true && expenses.length > 0 && (
+                        <div className="pagination-controls" >
+                            <button
+                                disabled={currentPage === 1 || tableLoading}
+                                onClick={() => setCurrentPage(prev => prev - 1)}
+                                className="np-btn"
+                            >
+                                Previous
+                            </button>
+
+                            <span>
+                                Page <strong>{currentPage}</strong> of {totalPages}
+                            </span>
+
+                            <button
+                                disabled={currentPage === totalPages || tableLoading}
+                                onClick={() => setCurrentPage(prev => prev + 1)}
+                                className="np-btn"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

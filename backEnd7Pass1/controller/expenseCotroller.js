@@ -1,7 +1,5 @@
 const Expenses = require('../modules/expenses');
 
-
-
 const addExpense = async (req, res) => {
     try {
         const { date, description, category, income, amount } = req.body;
@@ -12,7 +10,7 @@ const addExpense = async (req, res) => {
             });
         }
 
-        // testing is user is comming from middleWare
+        // testing if user is comming from middleWare
         if (!req.user || !req.user.id) {
             return res.status(401).json({
                 success: false,
@@ -20,18 +18,16 @@ const addExpense = async (req, res) => {
             });
         }
 
-
         const parsedIncome = Number(income) || 0;
         const parsedExpense = Number(amount) || 0;
 
         const lastTransaction = await Expenses.findOne({
-            where: { userId: req.user.id }, 
+            where: { userId: req.user.id },
             order: [['createdAt', 'DESC']],
             limit: 1
         });
 
         const previousBalance = lastTransaction ? lastTransaction.balance : 0;
-
         const currentBalance = previousBalance + parsedIncome - parsedExpense;
 
         const newEntry = await Expenses.create({
@@ -61,15 +57,33 @@ const addExpense = async (req, res) => {
 
 const getAll = async (req, res) => {
     try {
-        const response = await Expenses.findAll({
-            where: { userId: req.user.id },
-            order: [['createdAt', 'DESC']]
-        });
-        return res.status(200).json({
-            status: true,
-            message: "Successfully fetched all trasactions",
-            data: response
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 5;
 
+        const offset = (page - 1) * limit;
+
+        const { count, rows } = await Expenses.findAndCountAll({
+            where: { userId: req.user.id },
+            order: [['createdAt', 'DESC']],
+            limit: limit,
+            offset: offset
+        });
+
+        // Calculate total pages
+        const totalPages = Math.ceil(count / limit) || 1;
+
+        return res.status(200).json({
+            success: true,
+            message: "Successfully fetched paginated transactions",
+            data: rows,
+            pagination: {
+                totalItems: count,
+                totalPages: totalPages,
+                currentPage: page,
+                itemsPerPage: limit,
+                hasNextPage: totalPages > page,
+                hasPreviousPage: page > 1
+            }
         });
     } catch (error) {
         return res.status(500).json({

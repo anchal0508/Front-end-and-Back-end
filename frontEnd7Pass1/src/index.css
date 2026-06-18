@@ -70,7 +70,9 @@ body {
   margin: 0;
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   font-family: var(--heading);
   font-weight: 600;
   color: var(--text-h);
@@ -106,7 +108,8 @@ p {
   margin-bottom: 15px;
 }
 
-code, .counter {
+code,
+.counter {
   font-family: var(--mono);
   display: inline-flex;
   border-radius: 4px;
@@ -134,14 +137,16 @@ code {
 
   .card {
     width: 100%;
-    max-width: 520px; /* Dashboard aur manager form ke liye optimized size */
+    max-width: 520px;
+    /* Dashboard aur manager form ke liye optimized size */
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 12px;
     box-shadow: var(--shadow);
     padding: 2rem;
     box-sizing: border-box;
-    text-align: left; /* Form alignment ke liye professional text layout */
+    text-align: left;
+    /* Form alignment ke liye professional text layout */
 
     header {
       padding: 0 0 1.5rem 0;
@@ -169,7 +174,8 @@ code {
         }
 
         /* Input, Select, and Shared states */
-        input, select {
+        input,
+        select {
           margin-bottom: 0;
           display: block;
           box-sizing: border-box;
@@ -218,7 +224,8 @@ button {
   font-size: 15px;
   cursor: pointer;
   transition: all 0.2s ease-in-out;
-  width: 100%; /* Forms ke buttons full-width ache lagte hain */
+  width: 100%;
+  /* Forms ke buttons full-width ache lagte hain */
 
   &:hover {
     background-color: var(--accent);
@@ -265,7 +272,10 @@ a {
   background: var(--bg);
 }
 
-.nav-left, .nav-right, .user-profile, .auth-links {
+.nav-left,
+.nav-right,
+.user-profile,
+.auth-links {
   display: flex;
   align-items: center;
   gap: 1.25rem;
@@ -311,7 +321,8 @@ a {
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
-  width: auto; /* Global button override helper */
+  width: auto;
+  /* Global button override helper */
   transition: all 0.2s ease-in-out;
 }
 
@@ -326,7 +337,8 @@ a {
   padding: 2rem;
 }
 
-.page h1, .dashboard-heading {
+.page h1,
+.dashboard-heading {
   font-size: 32px;
   line-height: 1.2;
   letter-spacing: -0.5px;
@@ -338,7 +350,6 @@ a {
    ========================================================================== */
 .leaderboard {
   width: 100%;
-  max-width: 900px;
   border: 1px solid var(--border);
   background-color: var(--bg);
   border-radius: 12px;
@@ -351,14 +362,14 @@ a {
   margin-top: 20px;
 
   /* Button to trigger table stays small */
-  & > button {
+  &>button {
     width: auto;
     align-self: flex-start;
     background-color: var(--text-h);
     color: var(--bg);
     padding: 0.5rem 1.2rem;
     font-size: 14px;
-    
+
     &:hover {
       background-color: var(--text);
       box-shadow: none;
@@ -381,29 +392,32 @@ a {
 
     tr {
       border-bottom: 1px solid var(--border);
-      
+
       &:last-child {
         border-bottom: none;
       }
-      
+
       /* Table Header row customization */
       &:first-child {
         background-color: var(--code-bg);
         font-weight: 600;
-        
-        td, th {
+
+        td,
+        th {
           color: var(--text-h);
           font-weight: 600;
         }
       }
     }
 
-    th, td {
+    th,
+    td {
       padding: 14px 16px;
       text-align: left;
       font-size: 14px;
       color: var(--text);
-      border-bottom: none; /* Layout handled via rows */
+      border-bottom: none;
+      /* Layout handled via rows */
     }
   }
 
@@ -456,4 +470,17 @@ a {
   color: #fff;
   padding: 10px 20px;
   font-size: 15px;
+}
+
+
+.pagination-controls {
+  margin-top: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px
+}
+
+.np-btn {
+  padding: 5px 10px;
 }
