@@ -13,7 +13,7 @@ const Dashboard: React.FC = () => {
     // Pagination States 
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [totalPages, setTotalPages] = useState<number>(1);
-    const itemsPerPage = 5;
+    const [itemsPerPage, setItemsPerPage] = useState<number>(5);
 
 
     useEffect(() => {
@@ -40,7 +40,35 @@ const Dashboard: React.FC = () => {
         if (isPremium === true) {
             fetchExpenses(currentPage);
         }
-    }, [currentPage, isPremium]);
+    }, [currentPage, isPremium, itemsPerPage]);
+
+
+
+    const handleLimitChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+        const newLimit = Number(event.target.value);
+        setItemsPerPage(newLimit);
+        setCurrentPage(1);
+    };
+
+
+    const handleDelete = async (id: string) => {
+        const isConfirmed = window.confirm("Are you sure you want to delete this expense?");
+        if (!isConfirmed) return;
+
+        try {
+            setTableLoading(true);
+            const response = await API.delete(`/expense/delete/${id}`);
+
+            if (response.status === 200) {
+                fetchExpenses(currentPage);
+            }
+        } catch (error: any) {
+            console.error("Delete failed:", error);
+            setTableMessage(error.response?.data?.message || "Failed to delete item.");
+            setTableLoading(false);
+        }
+    };
+
 
 
     const handlePayment = async () => {
@@ -119,8 +147,16 @@ const Dashboard: React.FC = () => {
         try {
             const response = await API.get(`/expense/getall?page=${pageNumber}&limit=${itemsPerPage}`);
             if (response.status === 200) {
-                setExpenses(response.data.data || []);
 
+                const fetchedExpenses = response.data.data || [];
+                const backendTotalPages = response.data.pagination?.totalPages || 1;
+
+                if (fetchedExpenses.length === 0 && pageNumber > 1 && pageNumber > backendTotalPages) {
+                    setCurrentPage(backendTotalPages); // यह स्टेट अपडेट होकर useEffect को दोबारा ट्रिगर कर देगा
+                    return;
+                }
+
+                setExpenses(response.data.data || []);
                 setTotalPages(response.data.pagination.totalPages || 1);
                 setTableMessage("Transactions loaded successfully!");
             }
@@ -152,6 +188,8 @@ const Dashboard: React.FC = () => {
                 <header>
                     <h1>Welcome to Dashboard</h1>
                 </header>
+
+
                 <div className="premium-section" >
                     {isPremium ? (
                         <h3>Congratulations...! you are a Premium User ⭐</h3>
@@ -187,7 +225,19 @@ const Dashboard: React.FC = () => {
                         {tableLoading ? "Loading..." : "Show my Expenses"}
                     </button>
                 )}
+
                 <div>{tableMessage}</div>
+                <div className="form-field">
+                    <label htmlFor="itemsOnPage">Select Items per Page</label>
+                    <select name="itemsOnPage" id="itemsOnPage" value={itemsPerPage} onChange={handleLimitChange}>
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                        <option value="20">20</option>
+                    </select>
+
+
+                </div>
                 <div className="card-table">
                     <table>
                         <thead>
@@ -198,6 +248,7 @@ const Dashboard: React.FC = () => {
                                 <th>Income</th>
                                 <th>Expense</th>
                                 <th>Balance</th>
+                                <th>Actions</th> 
                             </tr>
                         </thead>
                         <tbody>
@@ -213,6 +264,23 @@ const Dashboard: React.FC = () => {
                                     <td>₹{item.income}</td>
                                     <td>₹{item.amount}</td>
                                     <td>₹{item.balance}</td>
+                                    <td> 
+                                        <button
+                                            className="delete-btn"
+                                            onClick={() => handleDelete(item.id)}
+                                            disabled={tableLoading}
+                                            style={{
+                                                backgroundColor: '#dc2626',
+                                                color: 'white',
+                                                border: 'none',
+                                                padding: '4px 8px',
+                                                borderRadius: '4px',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -222,7 +290,7 @@ const Dashboard: React.FC = () => {
                     {(isPremium === null) && !tableLoading && <p>--</p>}
                     {(isPremium === false) && !tableLoading && <p style={{ color: '#b91c1c' }}>Please buy subscription</p>}
 
-                    {/*  4. Pagination UI Controls */}
+                    {/*  Pagination UI Controls */}
                     {isPremium === true && expenses.length > 0 && (
                         <div className="pagination-controls" >
                             <button
@@ -247,6 +315,7 @@ const Dashboard: React.FC = () => {
                         </div>
                     )}
                 </div>
+
             </div>
         </div>
     );

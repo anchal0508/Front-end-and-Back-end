@@ -94,7 +94,75 @@ const getAll = async (req, res) => {
     }
 }
 
+
+const deleteExpense = async (req, res) => {
+    try {
+        const { id } = req.params; 
+
+        if (!req.user || !req.user.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized: User session missing"
+            });
+        }
+
+        const transactionToDelete = await Expenses.findOne({
+            where: { id: id, userId: req.user.id }
+        });
+
+        if (!transactionToDelete) {
+            return res.status(404).json({
+                success: false,
+                message: "Transaction not found or unauthorized"
+            });
+        }
+
+        const deletionTime = transactionToDelete.createdAt;
+
+        await transactionToDelete.destroy();
+
+        const subsequentTransactions = await Expenses.findAll({
+            where: { 
+                userId: req.user.id,
+                createdAt: { [require('sequelize').Op.gt]: deletionTime } 
+            },
+            order: [['createdAt', 'ASC']] 
+        });
+
+        const lastTransactionBefore = await Expenses.findOne({
+            where: { 
+                userId: req.user.id,
+                createdAt: { [require('sequelize').Op.lt]: deletionTime } 
+            },
+            order: [['createdAt', 'DESC']],
+            limit: 1
+        });
+
+        let runningBalance = lastTransactionBefore ? lastTransactionBefore.balance : 0;
+
+        for (let transaction of subsequentTransactions) {
+            runningBalance = runningBalance + transaction.income - transaction.amount;
+            transaction.balance = runningBalance;
+            await transaction.save(); 
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Transaction deleted and balances updated successfully!"
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Server Error",
+            error: error.message
+        });
+    }
+}
+
+
 module.exports = {
     addExpense,
     getAll,
+    deleteExpense
 }
